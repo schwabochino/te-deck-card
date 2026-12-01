@@ -1,0 +1,140 @@
+# Full example for te-deck-card. Replace the entity ids with your own.
+type: custom:te-deck-card
+title: home deck
+subtitle: te-1 · home deck · v2
+lang: en
+nav: /dashboard-deck/sensors
+nav_label: sensors →
+display_columns: 4
+display:
+  - label: outside
+    entity: weather.home
+    attribute: temperature
+    unit: °c
+  - label: grid
+    entity: sensor.grid_power
+    unit: w
+    round: 0
+  - label: heat pump
+    entity: sensor.heat_pump_power
+    unit: w
+    round: 0
+  - label: waste
+    entity: calendar.waste_collection
+  - label: flow
+    entity: sensor.heating_flow_temperature
+    unit: °c
+  - label: hot water
+    entity: sensor.hot_water_temperature
+    unit: °c
+  - label: hallway
+    entity: binary_sensor.hallway_motion
+    kind: motion
+keys:
+  - label: work
+    color: orange
+    led: light.office_ambient
+    action:
+      action: script.turn_on
+      target: {entity_id: script.office_work_toggle}
+  - label: radio
+    color: "#00897b"
+    led: media_player.kitchen
+    action:
+      action: script.turn_on
+      target: {entity_id: script.radio_kitchen_toggle}
+  - label: blinds up
+    color: white
+    led_covers: all_open
+    action:
+      action: cover.open_cover
+      target: {entity_id: [cover.living_room, cover.kitchen, cover.bedroom]}
+  - label: blinds down
+    color: grey
+    led_covers: all_closed
+    action:
+      action: cover.close_cover
+      target: {entity_id: [cover.living_room, cover.kitchen, cover.bedroom]}
+  - label: all off
+    color: black
+    action:
+      - action: light.turn_off
+        target: {area_id: [living_room, kitchen, office, bedroom]}
+      - action: media_player.media_stop
+        target: {entity_id: media_player.kitchen}
+faders:
+  - label: strip
+    entity: light.office_strip
+    unit: "%"
+    step: 5
+  - label: radio
+    entity: media_player.kitchen
+    unit: "%"
+    step: 5
+numpad:
+  - key: "1"
+    label: station one
+    led: media_player.kitchen
+    media: https://example.com/stream1.mp3
+    action:
+      action: script.radio_kitchen
+      data: {url: "https://example.com/stream1.mp3", name: "station one"}
+  - key: "2"
+    label: station two
+    led: media_player.kitchen
+    media: https://example.com/stream2.mp3
+    action:
+      action: script.radio_kitchen
+      data: {url: "https://example.com/stream2.mp3", name: "station two"}
+  # ... keys 3 to 9 the same way
+  - key: "*"
+    label: back
+    action:
+      action: media_player.media_previous_track
+      target: {entity_id: media_player.kitchen}
+  - key: "0"
+    label: stop
+    action:
+      action: media_player.media_stop
+      target: {entity_id: media_player.kitchen}
+  - key: "#"
+    label: next
+    action:
+      action: media_player.media_next_track
+      target: {entity_id: media_player.kitchen}
+radio_display:
+  entity: media_player.kitchen
+  label: radio kitchen
+  source: input_text.radio_source
+  hold: 2
+  news: [sensor.news_1, sensor.news_2]
+  news_title: news
+  footer:
+    - label: power today
+      entity: sensor.power_today_text
+    - label: power month
+      entity: sensor.power_month_text
+pads:
+  - label: living
+    lights: [light.living_wall_left, light.living_wall_right]
+    heat: sensor.living_room_valve
+    temp: climate.living_room
+  - label: bath
+    lights: [light.bath_ceiling]
+    heat: sensor.bath_valve
+    temp: climate.bath
+    humidity: sensor.bath_humidity
+  - label: kitchen
+    lights: [light.kitchen_ceiling, light.kitchen_counter]
+    deco: switch.christmas_lights
+  - label: outside
+    lights: [light.driveway, switch.garden_spots]
+watch:
+  hours: 12
+  min_pct: 98
+  share: 0.9
+  interval: 15
+  entities: [sensor.living_room_valve, sensor.bath_valve]
+  names:
+    sensor.living_room_valve: living
+    sensor.bath_valve: bath
