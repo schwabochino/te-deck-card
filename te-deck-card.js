@@ -1,4 +1,4 @@
-/* te-deck-card v2.15 · Home Assistant card in the style of Teenage Engineering.
+/* te-deck-card v2.16 · Home Assistant card in the style of Teenage Engineering.
    Display, round keys with LEDs, faders, numpad, radio/news display, room pads, meters.
    https://github.com/schwabochino/te-deck-card · MIT License · see CHANGELOG.md */
 const STYLE=`
@@ -159,7 +159,7 @@ class TeDeckCard extends HTMLElement{
   _fmt(l){const e=l.entity,d=dom(e);
     if(l.kind==='time'){const v=l.attribute?this._attr(e,l.attribute):this._st(e);if(!v)return '--';const t=new Date(v);return isNaN(t)?'--':t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
     if(l.kind==='motion'){const s=this._h.states[e];if(!s||s.state==='unavailable')return '--';if(s.state==='on')return this._t('motion_now');const t=new Date(s.last_changed);const same=t.toDateString()===new Date().toDateString();return this._t('motion_idle')+(same?'':t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' ')+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
-    if(d==='calendar'){const m=this._attr(e,'message'),s=this._attr(e,'start_time');if(!m||!s)return '--';const dt=new Date(s.replace(' ','T'));return (m.replace(/tonne wird abgeholt\.?$/i,'').replace(/ wird abgeholt\.?$/i,'')+' '+dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})).toLowerCase()}
+    if(d==='calendar'){const m=this._attr(e,'message'),s=this._attr(e,'start_time');if(!m||!s)return '--';const dt=new Date(s.replace(' ','T'));return (m.replace(/tonne wird abgeholt\.?$/i,'').replace(/ wird abgeholt\.?$/i,'').split('/')[0].trim()+' '+dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})).toLowerCase()}
     if(d==='person'){const s=this._st(e);return s==='home'?this._t('home'):s==='not_home'?this._t('away'):s}
     let v=l.attribute?this._attr(e,l.attribute):this._st(e);if(v==null||v==='unavailable'||v==='unknown')return '--';
     if(!isNaN(v))v=this._num(v,l.round);else if(v==='on')v=this._t('on');else if(v==='off')v=this._t('off');

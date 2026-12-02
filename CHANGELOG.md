@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.16 (2026-12-01)
+- Calendar entries in the display show only the text before the first `/` ("Yellow bin/Yellow bag" becomes "yellow bin").
+
 ## 2.15 (2026-12-01)
 - `lang: de | en` for all built-in labels, `radio_display.news_title`.
 
