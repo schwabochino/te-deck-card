@@ -1,10 +1,10 @@
-/* te-deck-card v2.16 · Home Assistant card in the style of Teenage Engineering.
+/* te-deck-card v2.17 · Home Assistant card in the style of Teenage Engineering.
    Display, round keys with LEDs, faders, numpad, radio/news display, room pads, meters.
    https://github.com/schwabochino/te-deck-card · MIT License · see CHANGELOG.md */
 const STYLE=`
 :host{display:block}
 *{box-sizing:border-box}
-.panel{background:#E9E9E5;color:#141414;border:1px solid #cfcfca;border-radius:12px;padding:16px 16px 14px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:lowercase;-webkit-user-select:none;user-select:none}
+.panel{background:#E9E9E5;color:#141414;border:1px solid #cfcfca;border-radius:12px;padding:16px 16px 14px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:lowercase;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
 .head .t{font-weight:700;font-size:14px;letter-spacing:.02em}
@@ -114,10 +114,19 @@ class TeDeckCard extends HTMLElement{
     (c.display||[]).forEach(l=>add(l.entity));(c.keys||[]).forEach(k=>{add(k.led);if(k.led_covers)add(this._keyCovers(k))});(c.numpad||[]).forEach(n=>add(n.led));if(c.radio_display){add(c.radio_display.entity);add(c.radio_display.news);add(c.radio_display.source);(c.radio_display.footer||[]).forEach(x=>add(x.entity))}(c.faders||[]).forEach(f=>{add(f.entity);add(f.entities)});
     (c.pads||[]).forEach(p=>{add(p.lights);add(p.heat);add(p.temp);add(p.humidity);add(p.deco)});(c.meters||[]).forEach(m=>add(m.entity));return [...ids]}
   getCardSize(){return 8}
-  _render(){if(!this._els)this._build();this._update();if(this._c.watch&&!this._wt){this._wt=true;this._checkValves();}}
+  _render(){if(!this._els){this._build();this._start()}this._update()}
+  connectedCallback(){if(this._els&&this._h)this._start()}
+  disconnectedCallback(){this._stop()}
+  _start(){this._stop();const c=this._c;
+    if(c.radio_display)this._clk=setInterval(()=>{if(this._h&&this._els)this._update()},15000);
+    if(this._fit){this._ro=new ResizeObserver(()=>requestAnimationFrame(this._fit));this._ro.observe(this._fitEl);requestAnimationFrame(this._fit)}
+    if(c.watch)this._checkValves()}
+  _stop(){clearInterval(this._clk);this._clk=0;clearTimeout(this._wto);this._wto=0;clearTimeout(this._holdT);this._holdT=0;if(this._ro){this._ro.disconnect();this._ro=null}if(this._raf){cancelAnimationFrame(this._raf);this._raf=0}}
+  _nav(path){history.pushState(null,'',path);window.dispatchEvent(new CustomEvent('location-changed'))}
   async _checkValves(){const w=this._c.watch,h=this._h;if(!w||!h)return;const hours=w.hours||12,minp=w.min_pct==null?98:w.min_pct,share=w.share==null?0.9:w.share;
     const start=new Date(Date.now()-hours*3600e3);const ids=(w.entities||[]).join(',');let stuck=[];
     const res=await h.callApi('GET',`history/period/${start.toISOString()}?filter_entity_id=${encodeURIComponent(ids)}&minimal_response&no_attributes&significant_changes_only=false`).catch(()=>null);
+    if(!this.isConnected||!this._els)return;
     if(Array.isArray(res)){const now=Date.now(),t0=start.getTime();
       res.forEach(list=>{if(!list||!list.length)return;const eid=list[0].entity_id;let hot=0,tot=0;
         for(let i=0;i<list.length;i++){const a=Math.max(t0,new Date(list[i].last_changed||list[i].last_updated).getTime());const b=i+1<list.length?new Date(list[i+1].last_changed||list[i+1].last_updated).getTime():now;const d=Math.max(0,b-a);tot+=d;const v=Number(list[i].state);if(!isNaN(v)&&v>=minp)hot+=d;}
@@ -138,13 +147,15 @@ class TeDeckCard extends HTMLElement{
     this._els={warn:root.querySelector('.warn'),lcd:root.querySelector('.lcd'),keys:[...root.querySelectorAll('.key')],faders:[...root.querySelectorAll('.fader')],pads:[...root.querySelectorAll('.pad')],meters:[...root.querySelectorAll('.meter')],nums:[...root.querySelectorAll('.num')],rd:root.querySelector('.rd')};
     this._els.nums.forEach(el=>el.addEventListener('click',()=>{const n=c.numpad[+el.dataset.n];if(n.media)this._lastPick=n.label;this._key(n)}));
 
-    clearInterval(this._clk);if(c.radio_display)this._clk=setInterval(()=>{if(this._h&&this._els&&this.isConnected)this._update()},15000);
-    const ks=root.querySelector('.keys'),mix=root.querySelector('.mix');
-    if(ks&&mix){const fit=()=>{let mx=0;const l=ks.getBoundingClientRect().left;for(const k of ks.children)mx=Math.max(mx,k.getBoundingClientRect().right-l);mix.style.maxWidth=mx>0?mx+'px':'';const pd=root.querySelector('.pads');if(pd)pd.style.maxWidth=mx>0?mx+'px':''};
-      if(this._ro)this._ro.disconnect();this._ro=new ResizeObserver(()=>requestAnimationFrame(fit));this._ro.observe(ks);requestAnimationFrame(fit)}
-    const nv=root.querySelector('[data-nav]');if(nv)nv.addEventListener('click',()=>{history.pushState(null,'',nv.dataset.nav);window.dispatchEvent(new CustomEvent('location-changed'))});
+    const ks=root.querySelector('.keys'),mix=root.querySelector('.mix');this._fit=null;this._fitEl=null;
+    if(ks&&mix){this._fitEl=ks;this._fit=()=>{let mx=0;const l=ks.getBoundingClientRect().left;for(const k of ks.children)mx=Math.max(mx,k.getBoundingClientRect().right-l);mix.style.maxWidth=mx>0?mx+'px':'';const pd=root.querySelector('.pads');if(pd)pd.style.maxWidth=mx>0?mx+'px':''}}
+    const nv=root.querySelector('[data-nav]');if(nv)nv.addEventListener('click',()=>this._nav(nv.dataset.nav));
     this._els.keys.forEach(el=>el.addEventListener('click',()=>this._key(c.keys[+el.dataset.k])));
-    this._els.pads.forEach(el=>el.addEventListener('click',()=>this._pad(c.pads[+el.dataset.p])));
+    this._els.pads.forEach(el=>{const p=c.pads[+el.dataset.p];let t=0;const clr=()=>{clearTimeout(t);t=0};
+      el.addEventListener('pointerdown',ev=>{if(ev.button)return;clr();t=setTimeout(()=>{t=0;this._padHold(p)},500)});
+      el.addEventListener('pointerup',()=>{if(t){clr();this._pad(p)}});
+      el.addEventListener('pointercancel',clr);el.addEventListener('pointerleave',clr);
+      el.addEventListener('contextmenu',ev=>ev.preventDefault())});
     this._els.faders.forEach(el=>{const tr=el.querySelector('.track'),f=c.faders[+el.dataset.f];
       const pos=ev=>{const r=tr.getBoundingClientRect();const t=1-Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height));const mn=f.min==null?0:f.min,mx=f.max==null?100:f.max,st=f.step||1;return Math.round((mn+t*(mx-mn))/st)*st};
       tr.addEventListener('pointerdown',ev=>{tr.setPointerCapture(ev.pointerId);this._drag={i:+el.dataset.f,v:pos(ev)};this._paintFader(el,f,this._drag.v)});
@@ -181,6 +192,8 @@ class TeDeckCard extends HTMLElement{
   _srcName(c){const s=c.radio_display&&c.radio_display.source;if(!s)return '';const v=this._st(s);return v&&!['unknown','unavailable'].includes(v)&&!/^(https?|library):/.test(v)?v:''}
   _keyCovers(k){const a=Array.isArray(k.action)?k.action[0]:k.action;const t=a&&a.target&&a.target.entity_id;return Array.isArray(t)?t:(t?[t]:[])}
   _key(k){const acts=Array.isArray(k.action)?k.action:[k.action];acts.forEach(a=>{if(!a||!a.action)return;const[d,s]=a.action.split('.');this._h.callService(d,s,{...(a.target||{}),...(a.data||{})})})}
+  _padHold(p){if(p.nav){this._nav(p.nav);return}const e=p.more_info||p.temp||p.heat||(p.lights||[])[0];if(!e)return;
+    this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:e}}))}
   _pad(p){const on=(p.lights||[]).filter(e=>this._st(e)==='on');const svc=on.length?'turn_off':'turn_on';const byDom={};(p.lights||[]).forEach(e=>{(byDom[dom(e)]=byDom[dom(e)]||[]).push(e)});Object.keys(byDom).forEach(d=>this._h.callService(d==='switch'?'switch':'light',svc,{entity_id:byDom[d]}))}
   _update(){const c=this._c,E=this._els;if(!this._h)return;
     const lcd=(c.display||[]).map(l=>`<div class="l${l.kind==='motion'&&this._st(l.entity)==='on'?' mo':''}"><span>${esc(l.label)}</span><span>${esc(this._fmt(l))}</span></div>`).join('');if(E.lcd.innerHTML!==lcd)E.lcd.innerHTML=lcd;

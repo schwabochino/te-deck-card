@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17 (2026-12-03)
+- Long press on a room pad opens a view (`nav`) or the more-info dialog (`more_info`, otherwise `temp`, `heat` or the first light).
+- Clock, valve watch and resize observer stop while the card is not shown and start again when it comes back. Before, each view change left them running.
+
 ## 2.16 (2026-12-01)
 - Calendar entries in the display show only the text before the first `/` ("Yellow bin/Yellow bag" becomes "yellow bin").
 

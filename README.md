@@ -13,10 +13,10 @@ A Home Assistant dashboard card in the style of [Teenage Engineering](https://te
 - **Faders** for lights (brightness), covers (position), climate (target temperature, also several thermostats at once), numbers and media players (volume).
 - **Numpad** (1 to 9, `*`, `0`, `#`) next to the faders, for example as radio presets. The playing station is highlighted.
 - **Radio display** between faders and numpad: station, title, artist, volume and a clock. When the player is off it shows news headlines and optional extra lines (for example today's electricity cost).
-- **Room pads**: tap to toggle all lights of a room. Small icons show heating (valve open), cold room, high humidity and decoration.
+- **Room pads**: tap to toggle all lights of a room, hold to open the room view or the more-info dialog. Small icons show heating (valve open), cold room, high humidity and decoration.
 - **Meters** with value and bar, optional highlight above a threshold.
 - **Watch**: warns when heating valves have been fully open for hours.
-- Renders only when its own entities change, so it stays fast on wall tablets.
+- Renders only when its own entities change and stops its timers while another view is shown, so it stays fast on wall tablets.
 
 ## Installation
 
@@ -137,6 +137,8 @@ Twelve entries in the order 1 2 3, 4 5 6, 7 8 9, * 0 #.
 | `temp`, `cold_below` | Thermostat or temperature sensor. Shows a snowflake below `cold_below` (default 15) |
 | `humidity`, `wet_above` | Humidity sensor. Shows a window icon above `wet_above` (default 65) |
 | `deco` | Switch that shows a small Santa while on |
+| `nav` | Path to open on a long press (about half a second), for example `/dashboard-haus/bedroom` |
+| `more_info` | Entity whose more-info dialog opens on a long press. Without `nav` and `more_info` the dialog of `temp`, `heat` or the first light opens |
 
 ### meters
 
